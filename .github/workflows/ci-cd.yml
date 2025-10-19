@@ -1,0 +1,54 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  IMAGE_NAME:
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+      
+
+      - name: Build image
+        run: docker build -t ${{ env.IMAGE_NAME }}:latest .
+
+      - name: Push image
+        run: docker push ${{ env.IMAGE_NAME }}:latest
+
+  deploy-to-minikube:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: Create kubeconfig placeholder
+        run: echo "Skipping automatic Minikube deployment in GitHub Actions. Use Minikube locally to pull and run the image." 
